@@ -288,15 +288,16 @@ trait MessageTrait
      * is returned.
      *
      * Throws an Exception if the requested header does not exist. If
-     * the specific header field does not exist, returns null.
+     * the specific header field does not exist, returns null. A missing or
+     * empty header also returns null.
      *
      * @param string $name name of header, like in getHeader()
      * @param string $wantedPart the wanted part, default is first, if null an array with all parts is returned
      * @param string $firstName key name for the first part
-     * @return array|string wanted part or all parts as array($firstName => firstPart, partname => value)
+     * @return null|array|string wanted part or all parts as array($firstName => firstPart, partname => value)
      * @throws RuntimeException
      */
-    public function getHeaderField(string $name, string $wantedPart = '0', string $firstName = '0')
+    public function getHeaderField(string $name, string $wantedPart = '0', string $firstName = '0'): array|string|null
     {
         return $this->splitHeaderField($this->getHeaderLine($name), $wantedPart, $firstName);
     }
@@ -447,14 +448,21 @@ trait MessageTrait
         return $result;
     }
 
-    private function splitHeaderField($field, $wantedPart = null, $firstName = '0')
+    private function splitHeaderField(string $field, ?string $wantedPart = null, string $firstName = '0'): array|string|null
     {
         $wantedPart = strtolower($wantedPart ?? '');
         $firstName  = strtolower($firstName);
 
+        if (trim($field) === '' && $wantedPart !== '') {
+            return null;
+        }
+
         // special case - a bit optimized
         if ($firstName === $wantedPart) {
             $field = strtok($field, ';');
+            if ($field === false || $field === '') {
+                return null;
+            }
             return $field[0] === '"' ? substr($field, 1, -1) : $field;
         }
 
@@ -473,7 +481,7 @@ trait MessageTrait
                 }
                 return substr($matches[2][$key], 1, -1);
             }
-            return;
+            return null;
         }
 
         $split = [];
